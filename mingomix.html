@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0e0e10">
+<title>MINGO MIX</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #0e0e10;
+    --panel: #17171b;
+    --panel2: #1e1e24;
+    --line: #2a2a32;
+    --ink: #e8e8ea;
+    --dim: #8a8a94;
+    --pink: #ff4d8d;
+    --crit: #ff4d5e;
+    --attn: #ffb84d;
+    --good: #4dffb0;
+    --info: #6db3ff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    padding: 24px 18px 60px;
+    max-width: 780px;
+    margin: 0 auto;
+  }
+
+  header { margin-bottom: 28px; }
+
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .logo { width: 62px; height: 62px; flex: none; filter: drop-shadow(0 0 14px rgba(255,77,141,0.35)); }
+
+  h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 58px;
+    letter-spacing: 2px;
+    line-height: 0.9;
+    color: var(--ink);
+  }
+  h1 .pulse { color: var(--pink); }
+
+  .tagline {
+    font-size: 12px;
+    color: var(--dim);
+    margin-top: 6px;
+    letter-spacing: 0.5px;
+  }
+
+  .drops { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+  @media (max-width: 520px) { .drops { grid-template-columns: 1fr; } }
+
+  .drop {
+    background: var(--panel);
+    border: 1px dashed var(--line);
+    border-radius: 10px;
+    padding: 20px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    position: relative;
+  }
+  .drop:hover, .drop.over { border-color: var(--pink); background: var(--panel2); }
+  .drop.loaded { border-style: solid; border-color: var(--good); }
+
+  .drop .role {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 1px;
+    color: var(--dim);
+  }
+  .drop.loaded .role { color: var(--good); }
+  .drop .fname {
+    font-size: 11px;
+    color: var(--ink);
+    margin-top: 8px;
+    word-break: break-all;
+    min-height: 15px;
+  }
+  .drop .hint { font-size: 10px; color: var(--dim); margin-top: 6px; }
+
+  .runbar { display: flex; gap: 12px; align-items: center; margin-bottom: 28px; }
+
+  button.run {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 24px;
+    letter-spacing: 1.5px;
+    background: var(--pink);
+    color: #0e0e10;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 28px;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  button.run:hover { opacity: 0.9; }
+  button.run:active { transform: translateY(1px); }
+  button.run:disabled { background: var(--line); color: var(--dim); cursor: not-allowed; }
+
+  .status { font-size: 12px; color: var(--dim); }
+
+  /* metrics strip */
+  .metrics { display: none; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 26px; }
+  .metrics.show { display: grid; }
+  @media (max-width: 520px) { .metrics { grid-template-columns: 1fr 1fr; } }
+
+  .metric {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 12px 10px;
+  }
+  .metric .k { font-size: 10px; color: var(--dim); letter-spacing: 0.5px; }
+  .metric .v {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 30px;
+    line-height: 1;
+    margin-top: 4px;
+    letter-spacing: 1px;
+  }
+  .metric .ref { font-size: 10px; color: var(--info); margin-top: 3px; }
+
+  /* spectral canvas */
+  .plotwrap { display: none; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 26px; }
+  .plotwrap.show { display: block; }
+  .plotwrap .legend { display: flex; gap: 16px; font-size: 10px; margin-bottom: 8px; }
+  .plotwrap .legend span::before { content: '\2014 '; }
+  .lg-mix { color: var(--pink); }
+  .lg-ref { color: var(--info); }
+  canvas { width: 100%; height: 160px; display: block; }
+
+  /* findings */
+  .findings { display: flex; flex-direction: column; gap: 10px; }
+
+  .group-label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    letter-spacing: 1.5px;
+    margin: 16px 0 2px;
+    opacity: 0;
+    animation: fadein 0.3s forwards;
+  }
+  .group-label.crit { color: var(--crit); }
+  .group-label.attn { color: var(--attn); }
+  .group-label.info { color: var(--info); }
+  .group-label.good { color: var(--good); }
+
+  .finding {
+    background: var(--panel);
+    border-left: 3px solid var(--line);
+    border-radius: 0 8px 8px 0;
+    padding: 12px 14px;
+    opacity: 0;
+    transform: translateY(6px);
+    animation: fadein 0.35s forwards;
+  }
+  .finding.crit { border-left-color: var(--crit); }
+  .finding.attn { border-left-color: var(--attn); }
+  .finding.info { border-left-color: var(--info); }
+  .finding.good { border-left-color: var(--good); }
+
+  .finding .top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .finding .headline { font-size: 13px; font-weight: 500; color: var(--ink); }
+  .finding .fix {
+    font-size: 10px;
+    letter-spacing: 0.5px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    white-space: nowrap;
+    background: var(--panel2);
+    color: var(--pink);
+    border: 1px solid var(--line);
+  }
+  .finding .why { font-size: 11px; color: var(--dim); margin-top: 6px; line-height: 1.5; }
+
+  .caret { display: inline-block; width: 8px; height: 15px; background: var(--pink); vertical-align: text-bottom; animation: blink 0.9s steps(1) infinite; margin-left: 2px; }
+
+  @keyframes fadein { to { opacity: 1; transform: none; } }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .foot { margin-top: 40px; font-size: 10px; color: var(--dim); line-height: 1.6; }
+  input[type=file] { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 100 100" aria-hidden="true">
+      <path d="M50 84 C48 70 47 60 49 52 C40 50 33 44 33 35 C33 25 41 18 51 18 C62 18 70 26 70 36 C70 45 63 51 56 52 C58 62 58 72 57 84 Z" fill="#ff4d8d"/>
+      <path d="M52 84 L52 92 M48 92 L58 92" stroke="#ff4d8d" stroke-width="4" stroke-linecap="round"/>
+      <path d="M64 32 L82 38 L64 42 Z" fill="#ffb000"/>
+      <path d="M70 40 L82 38 L72 45 Z" fill="#111"/>
+      <circle cx="47" cy="31" r="2.6" fill="#0e0e10"/>
+      <path d="M33 34 C33 18 69 18 69 34" fill="none" stroke="#0e0e10" stroke-width="4.5" stroke-linecap="round"/>
+      <rect x="28.5" y="30" width="9" height="13" rx="4" fill="#0e0e10"/>
+      <rect x="30.5" y="32" width="5" height="9" rx="2.5" fill="#ff4d8d"/>
+      <rect x="64.5" y="30" width="8" height="12" rx="4" fill="#0e0e10" opacity="0.85"/>
+    </svg>
+    <h1>MINGO<span class="pulse"> </span>MIX</h1>
+  </div>
+  <div class="tagline">drop a bounce + a reference. mingo reads the mix and tells you what's wrong.</div>
+</header>
+
+<div class="drops">
+  <div class="drop" id="dropMix" data-role="mix">
+    <div class="role">YOUR MIX</div>
+    <div class="fname" id="fnameMix"></div>
+    <div class="hint">wav / mp3 / flac \u2014 the bounce you're working on</div>
+  </div>
+  <div class="drop" id="dropRef" data-role="ref">
+    <div class="role">REFERENCE</div>
+    <div class="fname" id="fnameRef"></div>
+    <div class="hint">a track you want yours to sit next to</div>
+  </div>
+</div>
+
+<div class="runbar">
+  <button class="run" id="runBtn" disabled>ASK MINGO</button>
+  <div class="status" id="status">waiting for both files</div>
+</div>
+
+<div class="metrics" id="metrics"></div>
+
+<div class="plotwrap" id="plotwrap">
+  <div class="legend"><span class="lg-mix">your mix</span><span class="lg-ref">reference</span></div>
+  <canvas id="plot" width="1500" height="320"></canvas>
+</div>
+
+<div class="findings" id="findings"></div>
+
+<div class="foot">
+  Mingo works entirely in your browser \u2014 nothing is uploaded. Findings are broadband spectral,
+  loudness and stereo measurements against your reference; they point at where a problem lives,
+  not which element causes it. Take the readout back to your DAW.
+</div>
+
+<input type="file" id="fileMix" accept="audio/*">
+<input type="file" id="fileRef" accept="audio/*">
+
+<script>
+// ---- PWA shell: flamingo icon, manifest, service worker (house pattern) ----
+(function () {
+  var ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512">' +
+    '<rect width="100" height="100" rx="22" fill="#0e0e10"/>' +
+    '<path d="M50 84 C48 70 47 60 49 52 C40 50 33 44 33 35 C33 25 41 18 51 18 C62 18 70 26 70 36 C70 45 63 51 56 52 C58 62 58 72 57 84 Z" fill="#ff4d8d"/>' +
+    '<path d="M52 84 L52 92 M48 92 L58 92" stroke="#ff4d8d" stroke-width="4" stroke-linecap="round"/>' +
+    '<path d="M64 32 L82 38 L64 42 Z" fill="#ffb000"/>' +
+    '<path d="M70 40 L82 38 L72 45 Z" fill="#111"/>' +
+    '<circle cx="47" cy="31" r="2.6" fill="#0e0e10"/>' +
+    '<path d="M33 34 C33 18 69 18 69 34" fill="none" stroke="#0e0e10" stroke-width="4.5" stroke-linecap="round"/>' +
+    '<rect x="28.5" y="30" width="9" height="13" rx="4" fill="#0e0e10"/>' +
+    '<rect x="30.5" y="32" width="5" height="9" rx="2.5" fill="#ff4d8d"/>' +
+    '<rect x="64.5" y="30" width="8" height="12" rx="4" fill="#0e0e10" opacity="0.85"/></svg>';
+  var iconUrl = 'data:image/svg+xml;base64,' + btoa(ICON);
+  var link = document.createElement('link');
+  link.rel = 'apple-touch-icon'; link.href = iconUrl;
+  document.head.appendChild(link);
+  var fav = document.createElement('link');
+  fav.rel = 'icon'; fav.href = iconUrl;
+  document.head.appendChild(fav);
+  var manifest = {
+    name: 'Mingo Mix', short_name: 'Mingo Mix',
+    display: 'standalone', background_color: '#0e0e10', theme_color: '#0e0e10',
+    start_url: '.',
+    icons: [
+      { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any' }
+    ]
+  };
+  var mblob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+  var mlink = document.createElement('link');
+  mlink.rel = 'manifest'; mlink.href = URL.createObjectURL(mblob);
+  document.head.appendChild(mlink);
+  if ('serviceWorker' in navigator) {
+    var sw = 'self.addEventListener("install",function(e){self.skipWaiting();});' +
+             'self.addEventListener("fetch",function(e){});';
+    var sblob = new Blob([sw], { type: 'text/javascript' });
+    navigator.serviceWorker.register(URL.createObjectURL(sblob)).catch(function () {});
+  }
+})();
+
+var AC = window.AudioContext || window.webkitAudioContext;
+var buffers = { mix: null, ref: null };
+var FFT = 8192;
+
+// ---- band definitions for tilt readout ----
+var BANDS = [
+  { name: 'sub',       lo: 20,   hi: 60 },
+  { name: 'low',       lo: 60,   hi: 120 },
+  { name: 'low-mid',   lo: 120,  hi: 300 },
+  { name: 'mud',       lo: 200,  hi: 500 },
+  { name: 'mid',       lo: 500,  hi: 2000 },
+  { name: 'presence',  lo: 2000, hi: 5000 },
+  { name: 'harsh',     lo: 2500, hi: 5000 },
+  { name: 'air',       lo: 8000, hi: 16000 }
+];
+
+// ---- file wiring ----
+function wireDrop(dropId, inputId, fnameId, role) {
+  var drop = document.getElementById(dropId);
+  var input = document.getElementById(inputId);
+  var fname = document.getElementById(fnameId);
+
+  drop.addEventListener('click', function () { input.click(); });
+  drop.addEventListener('dragover', function (e) { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', function () { drop.classList.remove('over'); });
+  drop.addEventListener('drop', function (e) {
+    e.preventDefault(); drop.classList.remove('over');
+    if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0], role, drop, fname);
+  });
+  input.addEventListener('change', function () {
+    if (input.files.length) handleFile(input.files[0], role, drop, fname);
+  });
+}
+
+function handleFile(file, role, drop, fname) {
+  fname.textContent = 'decoding\u2026';
+  var reader = new FileReader();
+  reader.onload = function () {
+    var ctx = new AC();
+    ctx.decodeAudioData(reader.result).then(function (buf) {
+      buffers[role] = buf;
+      drop.classList.add('loaded');
+      fname.textContent = file.name + '  (' + buf.duration.toFixed(1) + 's)';
+      ctx.close();
+      checkReady();
+    }).catch(function () {
+      fname.textContent = 'could not decode that file';
+      ctx.close();
+    });
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function checkReady() {
+  var ready = buffers.mix && buffers.ref;
+  document.getElementById('runBtn').disabled = !ready;
+  document.getElementById('status').textContent = ready
+    ? 'ready'
+    : (buffers.mix ? 'add a reference' : (buffers.ref ? 'add your mix' : 'waiting for both files'));
+}
+
+wireDrop('dropMix', 'fileMix', 'fnameMix', 'mix');
+wireDrop('dropRef', 'fileRef', 'fnameRef', 'ref');
+
+// ---- analysis core ----
+function analyse(buffer) {
+  // mono sum for spectrum
+  var len = buffer.length, chs = buffer.numberOfChannels;
+  var mono = new Float32Array(len);
+  for (var c = 0; c < chs; c++) {
+    var d = buffer.getChannelData(c);
+    for (var i = 0; i < len; i++) mono[i] += d[i] / chs;
+  }
+
+  // peak / clipping / true-peak-ish
+  var peak = 0, clipCount = 0;
+  for (var i = 0; i < len; i++) {
+    var a = Math.abs(mono[i]);
+    if (a > peak) peak = a;
+    if (a >= 0.999) clipCount++;
+  }
+
+  // RMS -> rough LUFS estimate (integrated, K-ish weighting skipped, offset applied)
+  var sumSq = 0;
+  for (var i = 0; i < len; i++) sumSq += mono[i] * mono[i];
+  var rms = Math.sqrt(sumSq / len);
+  var lufs = 20 * Math.log10(rms + 1e-9) - 3.0; // rough offset toward LUFS scale
+
+  // crest / dynamics (LRA proxy): windowed RMS spread
+  var win = Math.floor(buffer.sampleRate * 0.4), loud = [];
+  for (var s = 0; s + win < len; s += win) {
+    var q = 0;
+    for (var k = 0; k < win; k++) { var v = mono[s + k]; q += v * v; }
+    var r = Math.sqrt(q / win);
+    if (r > 1e-5) loud.push(20 * Math.log10(r));
+  }
+  loud.sort(function (a, b) { return a - b; });
+  var lra = loud.length > 4
+    ? (loud[Math.floor(loud.length * 0.95)] - loud[Math.floor(loud.length * 0.1)])
+    : 0;
+
+  // averaged FFT spectrum (Hann, overlapping frames)
+  var spec = new Float32Array(FFT / 2);
+  var frames = 0, step = FFT / 2;
+  var re = new Float32Array(FFT), im = new Float32Array(FFT);
+  for (var off = 0; off + FFT < len; off += step) {
+    for (var n = 0; n < FFT; n++) {
+      var w = 0.5 - 0.5 * Math.cos(2 * Math.PI * n / (FFT - 1));
+      re[n] = mono[off + n] * w; im[n] = 0;
+    }
+    fftInPlace(re, im);
+    for (var b = 0; b < FFT / 2; b++) {
+      spec[b] += Math.sqrt(re[b] * re[b] + im[b] * im[b]);
+    }
+    frames++;
+    if (frames > 240) break; // cap for long files
+  }
+  for (var b = 0; b < FFT / 2; b++) spec[b] /= (frames || 1);
+
+  // stereo correlation + low-end width
+  var corr = 1, lowMonoOk = true;
+  if (chs >= 2) {
+    var L = buffer.getChannelData(0), R = buffer.getChannelData(1);
+    var sLR = 0, sLL = 0, sRR = 0, N = Math.min(L.length, 200000);
+    for (var i = 0; i < N; i++) { sLR += L[i] * R[i]; sLL += L[i] * L[i]; sRR += R[i] * R[i]; }
+    corr = sLR / (Math.sqrt(sLL * sRR) + 1e-9);
+  }
+
+  return {
+    sr: buffer.sampleRate, spec: spec, peak: peak, clip: clipCount,
+    lufs: lufs, lra: lra, corr: corr, stereo: chs >= 2
+  };
+}
+
+// radix-2 iterative FFT
+function fftInPlace(re, im) {
+  var n = re.length, j = 0;
+  for (var i = 1; i < n; i++) {
+    var bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) { var t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+  }
+  for (var len = 2; len <= n; len <<= 1) {
+    var ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang);
+    for (var s = 0; s < n; s += len) {
+      var cr = 1, ci = 0;
+      for (var k = 0; k < len / 2; k++) {
+        var ur = re[s + k], ui = im[s + k];
+        var vr = re[s + k + len / 2] * cr - im[s + k + len / 2] * ci;
+        var vi = re[s + k + len / 2] * ci + im[s + k + len / 2] * cr;
+        re[s + k] = ur + vr; im[s + k] = ui + vi;
+        re[s + k + len / 2] = ur - vr; im[s + k + len / 2] = ui - vi;
+        var ncr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = ncr;
+      }
+    }
+  }
+}
+
+function binToFreq(b, sr) { return b * sr / FFT; }
+function freqToBin(f, sr) { return Math.round(f * FFT / sr); }
+
+function bandEnergy(spec, sr, lo, hi) {
+  var b0 = freqToBin(lo, sr), b1 = freqToBin(hi, sr), sum = 0, cnt = 0;
+  for (var b = b0; b <= b1 && b < spec.length; b++) { sum += spec[b]; cnt++; }
+  return cnt ? sum / cnt : 0;
+}
+function toDb(x) { return 20 * Math.log10(x + 1e-9); }
+
+// ---- buzz/hum detection: sharp sustained peaks vs local neighbourhood ----
+function findBuzz(spec, sr) {
+  var hits = [];
+  var maxF = 8000, bMax = Math.min(freqToBin(maxF, sr), spec.length - 1);
+  for (var b = freqToBin(40, sr); b < bMax; b++) {
+    var f = binToFreq(b, sr);
+    var wLo = Math.max(1, b - 24), wHi = Math.min(spec.length - 1, b + 24);
+    var neigh = 0, cnt = 0;
+    for (var k = wLo; k <= wHi; k++) { if (Math.abs(k - b) > 4) { neigh += spec[k]; cnt++; } }
+    neigh = neigh / (cnt || 1);
+    var ratio = toDb(spec[b]) - toDb(neigh);
+    if (ratio > 12) {
+      hits.push({ freq: f, prom: ratio });
+      b += 20; // skip past this peak
+    }
+  }
+  hits.sort(function (a, b) { return b.prom - a.prom; });
+  return hits.slice(0, 4);
+}
+
+// ---- build findings ----
+function buildFindings(mix, ref) {
+  var F = []; // {sev, headline, fix, why}
+  var sr = mix.sr;
+
+  // loudness
+  var dLufs = ref.lufs - mix.lufs;
+  if (dLufs > 3) {
+    F.push({ sev: 'attn', headline: 'Mix is quieter than the reference by ~' + dLufs.toFixed(1) + ' LU',
+      fix: 'GAIN / LIMIT',
+      why: 'Your integrated loudness sits well under the reference. A master-bus limiter or clip-gain lift closes the gap \u2014 but level differences also make everything else sound worse than it is, so fix this before trusting the tonal readout.' });
+  } else if (dLufs < -3) {
+    F.push({ sev: 'info', headline: 'Mix is louder than the reference by ~' + (-dLufs).toFixed(1) + ' LU',
+      fix: 'PULL MASTER', why: 'You are hotter than the reference. Not wrong, but if it feels squashed you have room to back off the master and regain punch.' });
+  }
+
+  // dynamics
+  if (mix.lra > ref.lra + 4) {
+    F.push({ sev: 'info', headline: 'More dynamic range than the reference',
+      fix: 'BUS COMP', why: 'The reference is more consistent moment-to-moment. Gentle bus compression or automation would make yours feel more "produced" and less like a live take.' });
+  } else if (mix.lra < ref.lra - 4 && mix.lra < 4) {
+    F.push({ sev: 'attn', headline: 'Very little dynamic range \u2014 mix may be over-compressed',
+      fix: 'EASE COMP', why: 'Your loudness barely moves. That flatness reads as fatigue and lost punch; back off limiting or bus compression until transients breathe.' });
+  }
+
+  // clipping / true peak
+  if (mix.clip > 20) {
+    F.push({ sev: 'crit', headline: 'Digital clipping detected (' + mix.clip + ' samples at full scale)',
+      fix: 'LOWER + PEAK', why: 'Samples are pinned at 0 dBFS, which is audible distortion. Drop the master a dB and put a true-peak limiter ceiling at -1 dBTP.' });
+  } else if (mix.peak > 0.98) {
+    F.push({ sev: 'attn', headline: 'Peaks right at the ceiling \u2014 no true-peak headroom',
+      fix: 'PEAK -1dB', why: 'Inter-sample peaks will clip on lossy encoders and consumer DACs even if the file looks clean. Leave -1 dBTP of ceiling.' });
+  }
+
+  // spectral tilt vs reference (normalise both to their mid band so level is out of it)
+  var mixMid = bandEnergy(mix.spec, sr, 500, 2000);
+  var refMid = bandEnergy(ref.spec, sr, 500, 2000);
+  function delta(lo, hi) {
+    var m = toDb(bandEnergy(mix.spec, sr, lo, hi) / (mixMid + 1e-9));
+    var r = toDb(bandEnergy(ref.spec, sr, lo, hi) / (refMid + 1e-9));
+    return m - r; // +ve = you have more here than ref
+  }
+
+  var mud = delta(200, 500);
+  if (mud > 2.5) {
+    F.push({ sev: mud > 4 ? 'crit' : 'attn',
+      headline: 'Low-mid mud: +' + mud.toFixed(1) + ' dB around 200\u2013500 Hz vs reference',
+      fix: 'EQ: DIP 250Hz', why: 'Energy is piling up where boxiness and congestion live. A wide bell cut of 2\u20134 dB centred near 250 Hz opens the mix up. Check which elements overlap here \u2014 usually guitars, low vocals and room tone stacking.' });
+  }
+
+  var lowmid = delta(120, 300);
+  if (lowmid > 3 && mud <= 2.5) {
+    F.push({ sev: 'attn', headline: 'Heavy in the lower-mids (+' + lowmid.toFixed(1) + ' dB, 120\u2013300 Hz)',
+      fix: 'EQ: DIP 200Hz', why: 'The mix leans warm/thick versus the reference. A gentle shelf or bell dip here trades weight for clarity.' });
+  }
+
+  var harsh = delta(2500, 5000);
+  if (harsh > 2.5) {
+    F.push({ sev: harsh > 4 ? 'crit' : 'attn',
+      headline: 'Harsh upper-mids: +' + harsh.toFixed(1) + ' dB around 2.5\u20135 kHz',
+      fix: 'EQ: DIP 3.5kHz', why: 'This is the ear-fatigue and "ice-pick" zone. A narrow-ish cut, or a de-esser if it is vocal sibilance, calms it. Fatiguing frequencies are why a mix stops sounding "beautiful" even when balanced.' });
+  }
+
+  var air = delta(8000, 16000);
+  if (air < -3) {
+    F.push({ sev: 'info', headline: 'Dull up top: ' + air.toFixed(1) + ' dB of air vs reference (8\u201316 kHz)',
+      fix: 'EQ: HI SHELF', why: 'The reference is more open and expensive-sounding in the top octave. A gentle high shelf, or exciter/saturation, adds the sheen radio masters have.' });
+  } else if (air > 4) {
+    F.push({ sev: 'attn', headline: 'Very bright / possibly brittle up top (+' + air.toFixed(1) + ' dB air)',
+      fix: 'EQ: HI SHELF', why: 'More top than the reference \u2014 can read as thin or harsh on bright systems. Pull the high shelf slightly and see if it warms up.' });
+  }
+
+  var sub = delta(20, 60);
+  if (sub > 4) {
+    F.push({ sev: 'attn', headline: 'Excess sub-bass rumble (+' + sub.toFixed(1) + ' dB below 60 Hz)',
+      fix: 'HPF 30Hz', why: 'Inaudible sub energy eats headroom and makes limiters pump. A high-pass around 30 Hz on the master tightens the low end without thinning it.' });
+  } else if (sub < -5) {
+    F.push({ sev: 'info', headline: 'Light on sub-bass vs reference (' + sub.toFixed(1) + ' dB)',
+      fix: 'EQ: LOW SHELF', why: 'Yours may feel small on big systems. Check the kick/bass foundation before adding a low shelf.' });
+  }
+
+  // buzz / hum
+  var buzz = findBuzz(mix.spec, sr);
+  buzz.forEach(function (h) {
+    var isMains = Math.abs(h.freq % 50) < 3 || Math.abs(h.freq % 60) < 3;
+    F.push({ sev: h.prom > 20 ? 'crit' : 'attn',
+      headline: (isMains ? 'Mains hum / ' : '') + 'Narrow buzz at ~' + Math.round(h.freq) + ' Hz (' + h.prom.toFixed(0) + ' dB above neighbours)',
+      fix: 'NOTCH ' + Math.round(h.freq) + 'Hz',
+      why: isMains
+        ? 'Sharp sustained tone at a mains-related frequency \u2014 almost certainly electrical hum or ground-loop buzz. A high-Q notch removes it cleanly with no audible cost.'
+        : 'An abnormally sharp, sustained peak \u2014 resonance, amp buzz or a ringing note. A high-Q notch kills it; A/B to be sure it is not a wanted tone.' });
+  });
+
+  // stereo
+  if (mix.stereo) {
+    if (mix.corr < 0.2 && mix.corr >= -0.2) {
+      F.push({ sev: 'attn', headline: 'Wide but phasey \u2014 correlation near zero',
+        fix: 'CHECK MONO', why: 'Parts of the mix may vanish or thin out in mono (phones, club subs, some speakers). Check mono fold-down and narrow whatever collapses.' });
+    } else if (mix.corr < -0.2) {
+      F.push({ sev: 'crit', headline: 'Out-of-phase content \u2014 negative stereo correlation',
+        fix: 'FIX PHASE', why: 'Left and right are fighting; this can nearly disappear in mono. Look for an inverted channel, over-wide stereo effect, or a mis-wired stem.' });
+    }
+  }
+
+  // nothing major
+  var hasCrit = F.some(function (x) { return x.sev === 'crit'; });
+  var hasAttn = F.some(function (x) { return x.sev === 'attn'; });
+  if (!hasCrit && !hasAttn) {
+    F.push({ sev: 'good', headline: 'No major spectral or loudness problems against this reference',
+      fix: 'TRUST EARS', why: 'The broad balance tracks the reference well. Remaining polish \u2014 glue, depth, width, final loudness \u2014 is dynamic and taste-driven, so this is where your ears take over.' });
+  }
+
+  // order: crit, attn, info, good
+  var rank = { crit: 0, attn: 1, info: 2, good: 3 };
+  F.sort(function (a, b) { return rank[a.sev] - rank[b.sev]; });
+  return F;
+}
+
+// ---- rendering (streamed) ----
+function renderMetrics(mix, ref) {
+  var m = document.getElementById('metrics');
+  m.innerHTML = '';
+  function cell(k, v, refv) {
+    var el = document.createElement('div');
+    el.className = 'metric';
+    el.innerHTML = '<div class="k">' + k + '</div><div class="v">' + v + '</div>' +
+      (refv ? '<div class="ref">ref ' + refv + '</div>' : '');
+    m.appendChild(el);
+  }
+  cell('LUFS (est)', mix.lufs.toFixed(1), ref.lufs.toFixed(1));
+  cell('TRUE PEAK', (20 * Math.log10(mix.peak + 1e-9)).toFixed(1) + 'dB', (20 * Math.log10(ref.peak + 1e-9)).toFixed(1) + 'dB');
+  cell('RANGE (LRA)', mix.lra.toFixed(1), ref.lra.toFixed(1));
+  cell('STEREO', mix.stereo ? ('r=' + mix.corr.toFixed(2)) : 'MONO', ref.stereo ? ('r=' + ref.corr.toFixed(2)) : 'MONO');
+  m.classList.add('show');
+}
+
+function renderPlot(mix, ref) {
+  var wrap = document.getElementById('plotwrap');
+  wrap.classList.add('show');
+  var cv = document.getElementById('plot'), g = cv.getContext('2d');
+  var W = cv.width, H = cv.height;
+  g.clearRect(0, 0, W, H);
+  var fLo = 20, fHi = 20000, sr = mix.sr;
+
+  function curve(spec, color, norm) {
+    g.beginPath();
+    g.strokeStyle = color; g.lineWidth = 3;
+    var first = true;
+    for (var px = 0; px < W; px++) {
+      var f = fLo * Math.pow(fHi / fLo, px / W);
+      var b = freqToBin(f, sr);
+      // smooth over a few bins
+      var v = 0, c = 0;
+      for (var k = -2; k <= 2; k++) { var bb = b + k; if (bb >= 0 && bb < spec.length) { v += spec[bb]; c++; } }
+      v = v / (c || 1);
+      var db = toDb(v / norm);
+      var y = H - ((db + 60) / 60) * H; // map -60..0 dB
+      if (y < 0) y = 0; if (y > H) y = H;
+      if (first) { g.moveTo(px, y); first = false; } else g.lineTo(px, y);
+    }
+    g.stroke();
+  }
+  var mixNorm = bandEnergy(mix.spec, sr, 500, 2000);
+  var refNorm = bandEnergy(ref.spec, sr, 500, 2000);
+  // grid lines at octaves
+  g.strokeStyle = 'rgba(255,255,255,0.06)'; g.lineWidth = 1;
+  [50, 100, 200, 500, 1000, 2000, 5000, 10000].forEach(function (f) {
+    var px = Math.log(f / fLo) / Math.log(fHi / fLo) * W;
+    g.beginPath(); g.moveTo(px, 0); g.lineTo(px, H); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,0.25)'; g.font = '20px "DM Mono"';
+    g.fillText(f >= 1000 ? (f / 1000) + 'k' : f, px + 4, H - 6);
+  });
+  curve(ref.spec, getComputedStyle(document.documentElement).getPropertyValue('--info').trim(), refNorm);
+  curve(mix.spec, getComputedStyle(document.documentElement).getPropertyValue('--pink').trim(), mixNorm);
+}
+
+var GROUP_TITLES = { crit: 'CRITICAL', attn: 'ATTENTION', info: 'WORTH A LOOK', good: 'CLEAN' };
+
+function streamFindings(list) {
+  var box = document.getElementById('findings');
+  box.innerHTML = '';
+  var idx = 0, lastSev = null, delay = 380;
+
+  function next() {
+    if (idx >= list.length) return;
+    var f = list[idx];
+    if (f.sev !== lastSev) {
+      var gl = document.createElement('div');
+      gl.className = 'group-label ' + f.sev;
+      gl.textContent = GROUP_TITLES[f.sev];
+      box.appendChild(gl);
+      lastSev = f.sev;
+    }
+    var el = document.createElement('div');
+    el.className = 'finding ' + f.sev;
+    el.innerHTML =
+      '<div class="top"><div class="headline">' + f.headline + '</div>' +
+      '<div class="fix">' + f.fix + '</div></div>' +
+      '<div class="why">' + f.why + '</div>';
+    box.appendChild(el);
+    idx++;
+    document.getElementById('status').textContent = idx + ' / ' + list.length + ' findings';
+    setTimeout(next, delay);
+  }
+  next();
+}
+
+// ---- run ----
+document.getElementById('runBtn').addEventListener('click', function () {
+  if (!buffers.mix || !buffers.ref) return;
+  var btn = this;
+  btn.disabled = true;
+  document.getElementById('status').innerHTML = 'mingo\u2019s listening<span class="caret"></span>';
+  document.getElementById('metrics').classList.remove('show');
+  document.getElementById('plotwrap').classList.remove('show');
+  document.getElementById('findings').innerHTML = '';
+
+  setTimeout(function () {
+    var mix = analyse(buffers.mix);
+    var ref = analyse(buffers.ref);
+    renderMetrics(mix, ref);
+    renderPlot(mix, ref);
+    var findings = buildFindings(mix, ref);
+    streamFindings(findings);
+    btn.disabled = false;
+  }, 60);
+});
+</script>
+</body>
+</html>
